@@ -263,11 +263,11 @@ CRM-Assistant/
 ### Step 1: Clone the repository
 
 ```bash
-git clone https://github.com/Adityasingh9369/CRM-Assistance.git
+git clone https://github.com/Adityasingh9369/AI-CRM-Workflow-Assistant.git
 ```
 
 ```bash
-cd CRM-Assistant
+cd AI-CRM-Workflow-Assistant
 ```
 
 ### Step 2: Create a virtual environment
