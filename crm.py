@@ -14,7 +14,6 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_FILE = BASE_DIR / "data" / "leads.csv"
 ACTIVITY_LOG = BASE_DIR / "activity_log.json"
 APPROVAL_HISTORY = BASE_DIR / "approval_history.json"
-TODAY = date(2026, 12, 4)
 
 
 def load_leads(path=DATA_FILE):
@@ -27,7 +26,15 @@ def load_leads(path=DATA_FILE):
 def normalize_phone(value):
     if pd.isna(value):
         return ""
-    digits = "".join(char for char in str(value) if char.isdigit())
+
+    raw = str(value).strip()
+
+    # Remove the decimal suffix added by pandas to numeric phone values.
+    if raw.endswith(".0"):
+        raw = raw[:-2]
+
+    digits = "".join(char for char in raw if char.isdigit())
+
     return digits[-10:] if len(digits) >= 10 else digits
 
 
@@ -98,20 +105,27 @@ def next_business_day(start):
         candidate += timedelta(days=1)
     return candidate
 
+def next_monday(start):
+    days_ahead = (7 - start.weekday()) % 7
+    if days_ahead == 0:
+        days_ahead = 7
+    return start + timedelta(days=days_ahead)
 
-def follow_up_checks(df, today=TODAY):
+def follow_up_checks(df, today=None):
+    if today is None:
+        today = date.today()
     rows = []
     for _, lead in df.iterrows():
         follow_up = lead["next_follow_up"]
         if pd.isna(follow_up):
             if "next week" in str(lead["need_note"]).lower():
-                suggested = date(2026, 12, 7)
+                suggested = next_monday(today)
                 action = "Schedule a follow-up for Monday and confirm availability."
             elif "next quarter" in str(lead["need_note"]).lower():
                 suggested = next_business_day(today + timedelta(days=6))
                 action = "Schedule a light follow-up and send the requested portfolio."
             elif "submitted the form again" in str(lead["need_note"]).lower():
-                suggested = date(2026, 12, 7)
+                suggested = next_monday(today)
                 action = "Review the duplicate pair, then follow up once with consolidated details."
             else:
                 suggested = next_business_day(today)
@@ -153,7 +167,7 @@ def groq_analyze(note, api_key=None, timeout=20):
         f"Note: {note}"
     )
     payload = {
-        "model": "llama-3.1-8b-instant",
+        "model": "openai/gpt-oss-20b",
         "messages": [
             {"role": "system", "content": "You are a concise B2B sales assistant. Output valid JSON only."},
             {"role": "user", "content": prompt},
@@ -188,7 +202,9 @@ def groq_analyze(note, api_key=None, timeout=20):
     return parsed
 
 
-def run_crm_checks(df, today=TODAY, ai_enabled=True, api_key=None):
+def run_crm_checks(df, today=None, ai_enabled=True, api_key=None):
+    if today is None:
+        today = date.today()
     priorities = []
     ai_results = {}
     ai_error = None
@@ -220,7 +236,7 @@ def append_activity(action, lead_id=None, path=ACTIVITY_LOG, **details):
     entry = {
         "lead_id": lead_id,
         "action": action,
-        "timestamp": "2026-12-04",
+        "timestamp": date.today().isoformat(),
     }
     entry.update(details)
     records = []

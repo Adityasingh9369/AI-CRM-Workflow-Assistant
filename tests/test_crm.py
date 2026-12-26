@@ -12,7 +12,10 @@ from crm import (
     lead_priority,
     load_leads,
     reverse_follow_up,
+    append_activity,
 )
+
+from crm import normalize_phone, next_monday
 
 
 def test_duplicate_pair_is_flagged_by_email_and_phone():
@@ -79,3 +82,24 @@ def test_reverse_restores_previous_follow_up(tmp_path, monkeypatch):
     updated = pd.read_csv(source)
     reversed_date = str(updated[updated["id"] == "L-102"].iloc[0]["next_follow_up"])
     assert reversed_date in ("", "nan", "NaN", "NaT")
+
+def test_phone_normalization_handles_float_values():
+    assert normalize_phone(919876543210.0) == "9876543210"
+    assert normalize_phone("+91 98765 43210") == "9876543210"
+    assert normalize_phone(None) == ""
+
+
+def test_next_monday_calculates_dynamic_date():
+    assert next_monday(date(2026, 12, 26)) == date(2026, 12, 28)
+    assert next_monday(date(2026, 12, 28)) == date(2027, 1, 4)
+
+def test_activity_timestamp_uses_current_date(tmp_path):
+    import json
+
+    log = tmp_path / "activity.json"
+
+    append_activity("Test activity", path=log)
+
+    records = json.loads(log.read_text(encoding="utf-8"))
+
+    assert records[0]["timestamp"] == date.today().isoformat()

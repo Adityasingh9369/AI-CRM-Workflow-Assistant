@@ -216,7 +216,7 @@ This ensures that the core CRM workflow does not depend entirely on external AI 
 ## 7. Project Structure
 
 ```text
-CRM-Assistant/
+AI-CRM-Workflow-Assistant/
 │
 ├── app.py
 │   └── Streamlit application and dashboard
@@ -377,7 +377,7 @@ GitHub: https://github.com/Adityasingh9369
 
 **Project:** AI CRM Workflow Assistant
 
-**Technologies:** Python | SQL (if integrated) | Streamlit | Pandas | Generative AI | Groq API
+**Technologies:** Python | Streamlit | Pandas | Generative AI | Groq API
 
 ---
 

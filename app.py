@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from datetime import date
 
 import pandas as pd
 import streamlit as st
@@ -7,7 +8,6 @@ import streamlit as st
 from crm import (
     ACTIVITY_LOG,
     DATA_FILE,
-    TODAY,
     append_activity,
     approve_follow_up,
     load_leads,
@@ -19,7 +19,7 @@ from crm import (
 st.set_page_config(page_title="AI CRM Assistant", page_icon="🤖", layout="wide")
 
 st.title("🤖 AI CRM Assistant")
-st.caption("Today: 4 December 2026 | Human approval is required before CRM follow-up dates change.")
+st.caption(f"Today: {date.today():%d %B %Y} | Human approval is required before CRM follow-up dates change.")
 
 try:
     df = load_leads()
@@ -41,11 +41,11 @@ with st.sidebar:
     run_button = st.button("Run CRM checks", type="primary", use_container_width=True)
 
 if "crm_results" not in st.session_state:
-    st.session_state.crm_results = run_crm_checks(df, today=TODAY, ai_enabled=False)
+    st.session_state.crm_results = run_crm_checks(df, ai_enabled=False)
 
 if run_button:
     with st.spinner("Checking priorities, duplicates and follow-ups..."):
-        st.session_state.crm_results = run_crm_checks(df, today=TODAY, ai_enabled=ai_enabled)
+        st.session_state.crm_results = run_crm_checks(df, ai_enabled=ai_enabled)
     append_activity("Ran CRM checks", log_path=ACTIVITY_LOG)
 
 results = st.session_state.crm_results
@@ -120,7 +120,7 @@ if needs_date:
         approve_follow_up(selected_id, proposed.isoformat())
         df = load_leads()
         st.success(f"{selected_id} follow-up updated to {proposed.isoformat()}.")
-        st.session_state.crm_results = run_crm_checks(df, today=TODAY, ai_enabled=ai_enabled)
+        st.session_state.crm_results = run_crm_checks(df, ai_enabled=ai_enabled)
 else:
     st.success("No follow-up dates need approval.")
 
@@ -149,7 +149,7 @@ if reversible:
         reverse_follow_up(selected_reverse_id)
         df = load_leads()
         st.success(f"{selected_reverse_id} follow-up approval reversed.")
-        st.session_state.crm_results = run_crm_checks(df, today=TODAY, ai_enabled=ai_enabled)
+        st.session_state.crm_results = run_crm_checks(df, ai_enabled=ai_enabled)
         st.rerun()
 else:
     st.caption("No active approved follow-up changes are available to reverse.")
